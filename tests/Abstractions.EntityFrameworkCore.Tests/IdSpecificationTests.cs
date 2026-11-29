@@ -12,17 +12,38 @@ public class IdSpecificationTests : IDisposable
     public IdSpecificationTests() => _db.Seed(
         _user, new User { Name = "other" }, _account,
         new Tag { Id = "t-1", Label = "one" },
-        new Article { PublicId = "hello-world", Title = "Hello" });
+        new Article { PublicId = "hello-world", Title = "Hello" },
+        new Invoice(new InvoiceId(10), "INV-10"), new Invoice(new InvoiceId(11), "INV-11"));
 
     public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task ById_with_a_strongly_typed_id_and_protected_setter()
+    {
+        using var context = _db.NewContext();
+        var invoices = TestDb.Repository<Invoice>(context);
+
+        Assert.Equal("INV-11", (await invoices.Find(new ById<Invoice, InvoiceId>(new InvoiceId(11))))?.Number);
+        Assert.Null(await invoices.Find(new ById<Invoice, InvoiceId>(new InvoiceId(99))));
+    }
+
+    [Fact]
+    public void ById_with_a_strongly_typed_id_is_sent_as_a_query_parameter()
+    {
+        using var context = _db.NewContext();
+
+        var sql = new ById<Invoice, InvoiceId>(new InvoiceId(11)).Satisfy(context.Invoices).ToQueryString();
+
+        Assert.Contains("\"i\".\"Id\" = @", sql);
+    }
 
     [Fact]
     public async Task ById_with_long_key()
     {
         var users = TestDb.Repository<User>(_db.NewContext());
 
-        Assert.Equal("u", (await users.Find(new ById<User>(_user.Id)))?.Name);
-        Assert.Null(await users.Find(new ById<User>(9999)));
+        Assert.Equal("u", (await users.Find(new ById<User, long>(_user.Id)))?.Name);
+        Assert.Null(await users.Find(new ById<User, long>(9999)));
     }
 
     [Fact]
@@ -30,7 +51,7 @@ public class IdSpecificationTests : IDisposable
     {
         var accounts = TestDb.Repository<Account>(_db.NewContext());
 
-        Assert.Equal("acc", (await accounts.Find(new ById<Account>(_account.Id)))?.Name);
+        Assert.Equal("acc", (await accounts.Find(new ById<Account, long>(_account.Id)))?.Name);
     }
 
     [Fact]
@@ -48,7 +69,7 @@ public class IdSpecificationTests : IDisposable
         _db.Seed(new Post { Title = "p", UserId = _user.Id });
         var users = TestDb.Repository<User>(_db.NewContext());
 
-        var user = await users.Find(new ById<User>(_user.Id), new WithPosts());
+        var user = await users.Find(new ById<User, long>(_user.Id), new WithPosts());
 
         Assert.Single(user!.Posts);
     }
@@ -58,9 +79,9 @@ public class IdSpecificationTests : IDisposable
     {
         using var context = _db.NewContext();
 
-        Assert.Equal("u", (await TestDb.Repository<User>(context).Find(new ByPublicId<User>(_user.PublicId)))?.Name);          // long Id
-        Assert.Equal("acc", (await TestDb.Repository<Account>(context).Find(new ByPublicId<Account, Guid>(_account.PublicId)))?.Name); // IPublicRecord<Guid>
-        Assert.Null(await TestDb.Repository<User>(context).Find(new ByPublicId<User>(Guid.NewGuid())));
+        Assert.Equal("u", (await TestDb.Repository<User>(context).Find(new ByPublicId<User, Guid>(_user.PublicId)))?.Name);
+        Assert.Equal("acc", (await TestDb.Repository<Account>(context).Find(new ByPublicId<Account, Guid>(_account.PublicId)))?.Name);
+        Assert.Null(await TestDb.Repository<User>(context).Find(new ByPublicId<User, Guid>(Guid.NewGuid())));
     }
 
     [Fact]
@@ -87,7 +108,7 @@ public class IdSpecificationTests : IDisposable
     {
         using var context = _db.NewContext();
 
-        var sql = new ById<User>(_user.Id).Satisfy(context.Users).ToQueryString();
+        var sql = new ById<User, long>(_user.Id).Satisfy(context.Users).ToQueryString();
 
         Assert.Contains("\"u\".\"Id\" = @", sql);
     }
@@ -97,7 +118,7 @@ public class IdSpecificationTests : IDisposable
     {
         using var context = _db.NewContext();
 
-        var sql = new ByPublicId<User>(_user.PublicId).Satisfy(context.Users).ToQueryString();
+        var sql = new ByPublicId<User, Guid>(_user.PublicId).Satisfy(context.Users).ToQueryString();
 
         Assert.Contains("\"u\".\"PublicId\" = @", sql);
     }

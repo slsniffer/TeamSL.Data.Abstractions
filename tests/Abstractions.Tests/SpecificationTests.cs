@@ -15,13 +15,10 @@ public class SpecificationTests
     public void Expression_specification_filters() => Assert.Equal("old", new OlderThan(30).Satisfy(Users).Single().Name);
 
     [Fact]
-    public void Null_criteria_matches_everything() => Assert.Equal(2, new MatchAll().Satisfy(Users).Count());
-
-    [Fact]
     public void Expression_specification_rejects_a_null_expression()
         => Assert.Throws<ArgumentNullException>(() => new NullExpression());
 
-    private sealed class NullExpression() : ExpressionQuerySpecification<User>(null!);
+    private sealed class NullExpression() : ExpressionSpecification<User>(null!);
 }
 
 public class ExtensionGuardTests

@@ -42,34 +42,31 @@ builder.Services.AddEfDataRepositories<WarehouseDbContext>();
 ## Examples
 
 #### Load entity by Id
-`var user = await _userRepository.Find(new ById<User>(userId), cancellationToken);`  
-`var order = await _orderRepository.Find(new ById<Order, Guid>(orderId), cancellationToken);` // non-long key
+`var user = await _userRepository.Find(new ById<User, long>(userId), cancellationToken);`  
+`var invoice = await _invoiceRepository.Find(new ById<Invoice, InvoiceId>(invoiceId), cancellationToken);` // strongly typed id; `Id` may be get-only
 
 #### Load entity by PublicId
-A public record has an internal `Id` and a separate `PublicId` that is safe to expose. Every public record is also an `IRecord`, so `ById` works on it too.
+A public record has an internal `Id` and a separate `PublicId` that is safe to expose. It is independent of `IRecord<TKey>`: a record with both an internal Id and a PublicId implements both interfaces.
 
 | Interface | Id | PublicId |
 |---|---|---|
-| `IPublicRecord` | `long` | `Guid` |
-| `IPublicRecord<TPublicKey>` | `long` | `TPublicKey` |
-| `IPublicRecord<TPublicKey, TInnerKey>` | `TInnerKey` | `TPublicKey` |
+| `IPublicRecord<TPublicKey>` | — | `TPublicKey` |
 
 ```csharp
-public class User : IPublicRecord { ... }                       // long Id, Guid PublicId
-public class Article : IPublicRecord<string> { ... }            // long Id, string PublicId (slug)
-public class Order : IPublicRecord<Guid, Guid> { ... }          // Guid Id, Guid PublicId
+public class User : IRecord<long>, IPublicRecord<Guid> { ... }           // long Id, Guid PublicId
+public class Article : IRecord<long>, IPublicRecord<string> { ... }      // long Id, string PublicId (slug)
+public class Order : IRecord<Guid>, IPublicRecord<Guid> { ... }          // Guid Id, Guid PublicId
 ```
 
-`ByPublicId` has the same three forms:  
-`var user = await _userRepository.Find(new ByPublicId<User>(publicId), cancellationToken);`  
+`var user = await _userRepository.Find(new ByPublicId<User, Guid>(publicId), cancellationToken);`  
 `var article = await _articleRepository.Find(new ByPublicId<Article, string>(slug), cancellationToken);`  
-`var order = await _orderRepository.Find(new ByPublicId<Order, Guid, Guid>(publicId), cancellationToken);`
+`var order = await _orderRepository.Find(new ByPublicId<Order, Guid>(publicId), cancellationToken);`
 
 #### Find entity
 `var user = await _userRepository.Find(new GetUserByEmailSpecification(userEmail), cancellationToken);`
 
 #### Load entity with related entity
-`var user = await _userRepository.Find(new ById<User>(userId), new UserWithTransactionsFetchStrategy(), cancellationToken);`
+`var user = await _userRepository.Find(new ById<User, long>(userId), new UserWithTransactionsFetchStrategy(), cancellationToken);`
 
 #### Find entities and sort
 `var users = await _userRepository.FindAll(x => x.Asc(u => u.LastName).Desc(u => u.CreatedDate), cancellationToken);`
@@ -83,7 +80,7 @@ _unitOfWork.Add(user);
 _unitOfWork.Add(order);
 await _unitOfWork.SaveChanges(ct);      // one transaction
 
-var existing = await _users.Find(new ById<User>(id), ct);
+var existing = await _users.Find(new ById<User, long>(id), ct);
 existing!.Email = newEmail;             // tracked: no Update call needed
 await _unitOfWork.SaveChanges(ct);
 

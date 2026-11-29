@@ -1,23 +1,12 @@
-﻿using System;
-
 namespace TeamSL.Data.Abstractions.Entity
 {
-    /// <summary>A record with an internal <see cref="IRecord{TKey}.Id"/> and a separate <see cref="PublicId"/> that is safe to expose externally.</summary>
+    /// <summary>
+    /// A record with a <see cref="PublicId"/> that is safe to expose externally. Independent of <see cref="IRecord{TKey}"/>:
+    /// a record with both an internal Id and a PublicId implements both, e.g. <c>class User : IRecord&lt;long&gt;, IPublicRecord&lt;Guid&gt;</c>.
+    /// </summary>
     /// <typeparam name="TPublicKey">Type of <see cref="PublicId"/>.</typeparam>
-    /// <typeparam name="TInnerKey">Type of the internal Id.</typeparam>
-    public interface IPublicRecord<TPublicKey, TInnerKey> : IRecord<TInnerKey>
+    public interface IPublicRecord<out TPublicKey>
     {
-        TPublicKey PublicId { get; set; }
-    }
-
-    /// <summary>A public record with a <c>long</c> internal Id.</summary>
-    /// <typeparam name="TPublicKey">Type of PublicId.</typeparam>
-    public interface IPublicRecord<TPublicKey> : IPublicRecord<TPublicKey, long>, IRecord
-    {
-    }
-
-    /// <summary>The common case: a <c>long</c> internal Id and a <see cref="Guid"/> PublicId.</summary>
-    public interface IPublicRecord : IPublicRecord<Guid>
-    {
+        TPublicKey PublicId { get; }
     }
 }

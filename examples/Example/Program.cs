@@ -35,27 +35,27 @@ context.ChangeTracker.Clear(); // so the reads below go to the database
 var bob = await us.Find(new UserByEmailSpecification("bob@example.com"), new UserWithTransactionsFetchStrategy());
 Console.WriteLine($"Found {bob?.Email} with {bob?.Transactions.Count} transaction(s)");
 
-var byId = await us.Find(new ById<ApplicationUser>(bob!.Id), new UserWithTransactionsFetchStrategy());
+var byId = await us.Find(new ById<ApplicationUser, long>(bob!.Id), new UserWithTransactionsFetchStrategy());
 Console.WriteLine($"ById({bob.Id}): {byId?.Email}");
 
-var byPublicId = await us.Find(new ByPublicId<ApplicationUser>(bob.PublicId));
+var byPublicId = await us.Find(new ByPublicId<ApplicationUser, Guid>(bob.PublicId));
 Console.WriteLine($"ByPublicId({bob.PublicId}): {byPublicId?.Email}");
 
-var missing = await us.Find(new ById<ApplicationUser>(999));
+var missing = await us.Find(new ById<ApplicationUser, long>(999));
 Console.WriteLine($"ById(999) is null: {missing is null}");
 
 var sorted = await us.FindAll(o => o.Asc(u => u.Email));
 Console.WriteLine("Sorted: " + string.Join(", ", sorted.Select(u => u.Email)));
 
 // Load from the database, change a property, save: the entity is tracked, so no Update call is needed.
-var toEdit = await us.Find(new ById<ApplicationUser>(bob.Id));
+var toEdit = await us.Find(new ById<ApplicationUser, long>(bob.Id));
 toEdit!.Email = "robert@example.com";
 var written = await unitOfWork.SaveChanges();
 Console.WriteLine($"Saved {written} change(s)");
 
 // Verify against the database, not the tracked instance.
 context.ChangeTracker.Clear();
-var reloaded = await us.Find(new ById<ApplicationUser>(bob.Id));
+var reloaded = await us.Find(new ById<ApplicationUser, long>(bob.Id));
 Console.WriteLine($"Reloaded email: {reloaded?.Email}");
 if (reloaded?.Email != "robert@example.com")
     throw new InvalidOperationException("Change was not persisted");
@@ -66,7 +66,7 @@ unitOfWork.Remove(carol!);
 await unitOfWork.SaveChanges();
 Console.WriteLine($"After remove: {await us.Count()} user(s), carol exists: {await us.Exists(new UserByEmailSpecification("carol@example.com"))}");
 
-public class ApplicationUser : IPublicRecord
+public class ApplicationUser : IRecord<long>, IPublicRecord<Guid>
 {
     public long Id { get; set; }
     public Guid PublicId { get; set; }
@@ -86,7 +86,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 }
 
 public class UserByEmailSpecification(string email)
-    : ExpressionQuerySpecification<ApplicationUser>(u => u.Email == email);
+    : ExpressionSpecification<ApplicationUser>(u => u.Email == email);
 
 public class UserWithTransactionsFetchStrategy : IFetchStrategy<ApplicationUser>
 {

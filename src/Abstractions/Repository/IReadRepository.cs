@@ -9,8 +9,8 @@ using TeamSL.Data.Abstractions.Ordering;
 namespace TeamSL.Data.Abstractions.Repository
 {
     /// <summary>
-    /// Read operations. To get a record by Id, pass <see cref="ById{TRecord}"/> or <see cref="ById{TRecord, TKey}"/>
-    /// as the specification, e.g. <c>Find(new ById&lt;User&gt;(id))</c>.
+    /// Read operations. To get a record by Id, pass <see cref="ById{TRecord, TKey}"/>
+    /// as the specification, e.g. <c>Find(new ById&lt;User, long&gt;(id))</c>.
     /// </summary>
     public interface IReadRepository<TRecord> where TRecord : class
     {
