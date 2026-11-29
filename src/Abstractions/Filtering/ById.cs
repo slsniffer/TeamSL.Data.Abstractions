@@ -1,30 +1,21 @@
-using System;
-using System.Linq.Expressions;
+using System.Linq;
 using TeamSL.Data.Abstractions.Entity;
 
 namespace TeamSL.Data.Abstractions.Filtering
 {
     /// <summary>
     /// Matches the record with the given <see cref="IRecord{TKey}.Id"/>.
-    /// Use with Find / Exists / Count, e.g. <c>repository.Find(new ById&lt;Order, Guid&gt;(id))</c>.
+    /// <c>Id</c> can be get-only (or have a protected setter) and can be a strongly typed id.
+    /// Use with Find / Exists / Count, e.g. <c>repository.Find(new ById&lt;Order, long&gt;(id))</c>.
     /// </summary>
-    public class ById<TRecord, TKey> : QuerySpecification<TRecord>
+    public class ById<TRecord, TKey> : IQuerySpecification<TRecord>
         where TRecord : IRecord<TKey>
     {
         private readonly TKey _id;
 
         public ById(TKey id) => _id = id;
 
-        // Reading the value from a field of this instance makes EF send it as a query parameter, not a SQL literal.
-        protected override Expression<Func<TRecord, bool>> MatchingCriteria() => x => x.Id!.Equals(_id);
-    }
-
-    /// <summary>Matches the record with the given <c>long</c> Id.</summary>
-    public class ById<TRecord> : ById<TRecord, long>
-        where TRecord : IRecord
-    {
-        public ById(long id) : base(id)
-        {
-        }
+        public IQueryable<TRecord> Satisfy(IQueryable<TRecord> candidates)
+            => candidates.Where(x => x.Id!.Equals(_id));
     }
 }

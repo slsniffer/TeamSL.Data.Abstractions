@@ -8,7 +8,7 @@ using TeamSL.Data.Abstractions.Repository;
 
 namespace TeamSL.Data.Abstractions.EntityFrameworkCore.Tests;
 
-public class User : IPublicRecord
+public class User : IRecord<long>, IPublicRecord<Guid>
 {
     public long Id { get; set; }
     public Guid PublicId { get; set; } = Guid.NewGuid();
@@ -17,14 +17,14 @@ public class User : IPublicRecord
     public List<Post> Posts { get; set; } = new();
 }
 
-public class Post : IRecord
+public class Post : IRecord<long>
 {
     public long Id { get; set; }
     public string Title { get; set; } = "";
     public long UserId { get; set; }
 }
 
-public class Account : IPublicRecord<Guid>
+public class Account : IRecord<long>, IPublicRecord<Guid>
 {
     public long Id { get; set; }
     public Guid PublicId { get; set; } = Guid.NewGuid();
@@ -38,11 +38,31 @@ public class Tag : IRecord<string>
 }
 
 /// <summary>A non-Guid public identifier: a URL slug.</summary>
-public class Article : IPublicRecord<string>
+public class Article : IRecord<long>, IPublicRecord<string>
 {
     public long Id { get; set; }
     public string PublicId { get; set; } = "";
     public string Title { get; set; } = "";
+}
+
+/// <summary>A strongly typed id, stored through a value converter.</summary>
+public readonly record struct InvoiceId(long Value);
+
+/// <summary>A DDD-style aggregate: strongly typed id with a protected setter.</summary>
+public class Invoice : IRecord<InvoiceId>
+{
+    protected Invoice()
+    {
+    }
+
+    public Invoice(InvoiceId id, string number)
+    {
+        Id = id;
+        Number = number;
+    }
+
+    public InvoiceId Id { get; protected set; }
+    public string Number { get; protected set; } = "";
 }
 
 /// <summary>An entity that implements none of the library's interfaces.</summary>
@@ -60,6 +80,10 @@ public class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<Note> Notes => Set<Note>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+        => modelBuilder.Entity<Invoice>().Property(i => i.Id).HasConversion(id => id.Value, value => new InvoiceId(value));
 }
 
 /// <summary>Test double: an <see cref="IContextProvider"/> over one given context, for building repositories without DI.</summary>
@@ -70,9 +94,9 @@ public sealed class TestContextProvider(DbContext context) : IContextProvider
     public IEnumerable<DbContext> Contexts() => [context];
 }
 
-public class ByName(string name) : ExpressionQuerySpecification<User>(u => u.Name == name);
+public class ByName(string name) : ExpressionSpecification<User>(u => u.Name == name);
 
-public class NameStartsWith(string prefix) : ExpressionQuerySpecification<User>(u => u.Name.StartsWith(prefix));
+public class NameStartsWith(string prefix) : ExpressionSpecification<User>(u => u.Name.StartsWith(prefix));
 
 public class WithPosts : IFetchStrategy<User>
 {

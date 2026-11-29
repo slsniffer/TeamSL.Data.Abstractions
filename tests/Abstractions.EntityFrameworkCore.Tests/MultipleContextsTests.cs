@@ -9,13 +9,13 @@ using TeamSL.Data.Abstractions.Repository;
 
 namespace TeamSL.Data.Abstractions.EntityFrameworkCore.Tests;
 
-public class Product : IRecord
+public class Product : IRecord<long>
 {
     public long Id { get; set; }
     public string Name { get; set; } = "";
 }
 
-public class Stock : IRecord
+public class Stock : IRecord<long>
 {
     public long Id { get; set; }
     public string Sku { get; set; } = "";
@@ -100,8 +100,8 @@ public class MultipleContextsTests : IDisposable
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
 
-        var product = await scope.ServiceProvider.GetRequiredService<IReadRepository<Product>>().Find(new ById<Product>(1));
-        var stock = await scope.ServiceProvider.GetRequiredService<IReadRepository<Stock>>().Find(new ById<Stock>(1));
+        var product = await scope.ServiceProvider.GetRequiredService<IReadRepository<Product>>().Find(new ById<Product, long>(1));
+        var stock = await scope.ServiceProvider.GetRequiredService<IReadRepository<Stock>>().Find(new ById<Stock, long>(1));
 
         Assert.Equal("chair", product?.Name);
         Assert.Equal(5, stock?.Quantity);
@@ -132,8 +132,8 @@ public class MultipleContextsTests : IDisposable
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
 
-        var product = await scope.ServiceProvider.GetRequiredService<IReadRepository<Product>>().Find(new ById<Product>(1));
-        var stock = await scope.ServiceProvider.GetRequiredService<IReadRepository<Stock>>().Find(new ById<Stock>(1));
+        var product = await scope.ServiceProvider.GetRequiredService<IReadRepository<Product>>().Find(new ById<Product, long>(1));
+        var stock = await scope.ServiceProvider.GetRequiredService<IReadRepository<Stock>>().Find(new ById<Stock, long>(1));
         product!.Name = "armchair";
         stock!.Quantity = 4;
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChanges();
